@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GapSeeker · 交互原型 v0.2（依据 04-PRD v0.4）</title>
+<style>
+  :root{
+    --primary:#1d4ed8; --primary-dark:#1e40af; --bg:#f5f6f8; --card:#ffffff;
+    --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --green:#059669; --green-bg:#ecfdf5; --red:#dc2626; --red-bg:#fef2f2;
+    --blue-bg:#eff6ff; --amber:#d97706; --amber-bg:#fffbeb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg);color:var(--text);font-size:15px;line-height:1.6}
+  .banner{background:var(--amber-bg);color:var(--amber);text-align:center;
+    padding:6px 12px;font-size:12.5px;border-bottom:1px solid #fde68a}
+  .topbar{background:var(--card);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;padding:12px 28px}
+  .logo{font-weight:700;font-size:17px;color:var(--primary-dark);display:flex;align-items:center;gap:8px}
+  .logo .mark{background:var(--primary);color:#fff;border-radius:8px;padding:2px 8px;font-size:13px}
+  .user{color:var(--muted);font-size:13px}
+  main{max-width:960px;margin:0 auto;padding:24px 20px 60px}
+  .page{display:none}.page.active{display:block}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:9px;
+    padding:10px 18px;font-size:14px;cursor:pointer;background:#eef0f3;color:var(--text)}
+  .btn:hover{background:#e3e6ea}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-dark)}
+  .btn.small{padding:6px 12px;font-size:13px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .page-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .page-head h2{font-size:18px}
+  .back{color:var(--muted);text-decoration:none;font-size:13px;cursor:pointer}
+  .back:hover{color:var(--primary)}
+  .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
+  .badge.done{background:var(--green-bg);color:var(--green)}
+  .badge.running{background:var(--blue-bg);color:var(--primary)}
+  .badge.failed{background:var(--red-bg);color:var(--red)}
+  .badge.ocr{background:var(--amber-bg);color:var(--amber)}
+  .muted{color:var(--muted)}
+  .small{font-size:13px}
+  .hintline{font-size:13px;color:var(--muted);margin-top:6px}
+
+  .guide{display:flex;gap:12px;align-items:center;background:var(--blue-bg);
+    border:1px solid #dbeafe;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13.5px}
+  .guide b{color:var(--primary-dark)}
+  .guide .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .guide .step{background:#fff;border:1px solid #dbeafe;border-radius:8px;padding:3px 10px;font-size:12.5px}
+
+  /* 最近任务 */
+  .recent{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    background:var(--blue-bg);border:1px solid #dbeafe;border-radius:12px;padding:16px 20px;margin-bottom:16px}
+  .recent .r-name{font-weight:600}
+  .recent .r-meta{font-size:12.5px;color:var(--muted);margin-top:2px}
+
+  /* 演示场景 */
+  .demo-panel{border:1px dashed #c7d2fe;border-radius:12px;padding:14px 16px;margin-bottom:16px;background:#fbfcff}
+  .demo-panel b{color:var(--primary-dark);font-size:13.5px}
+  .demo-panel .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+
+  /* 步骤指示 */
+  .stepper{display:flex;margin-bottom:20px}
+  .step-ind{flex:1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .step-ind .num{width:24px;height:24px;border-radius:50%;background:#e5e7eb;color:#6b7280;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0}
+  .step-ind.on .num{background:var(--primary);color:#fff}
+  .step-ind.on{color:var(--text);font-weight:600}
+  .step-ind .line{flex:1;height:1px;background:var(--line);margin:0 10px}
+
+  /* 上传区 */
+  .dropzone{border:2px dashed #c7d2fe;border-radius:12px;background:#fbfcff;
+    text-align:center;padding:30px 20px;cursor:pointer;transition:.15s}
+  .dropzone:hover{border-color:var(--primary);background:var(--blue-bg)}
+  .dropzone .icon{font-size:26px}
+  .dropzone b{color:var(--primary-dark)}
+  .filelist{margin-top:14px}
+  .file-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:8px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;font-size:13.5px}
+  .file-row .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-row .meta{font-size:12px;color:var(--muted);white-space:nowrap}
+  .file-row .x{cursor:pointer;color:var(--muted);padding:0 4px}
+  .file-row .x:hover{color:var(--red)}
+  .counter{margin-top:10px;font-size:13px;color:var(--muted)}
+  .counter.warn{color:var(--amber)}
+
+  /* 表单 */
+  label.f{display:block;font-size:13.5px;font-weight:600;margin:16px 0 6px}
+  input.txt{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:9px;font-size:14.5px}
+  .err{color:var(--red);font-size:12.5px;margin-top:4px;display:none}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--blue-bg);
+    color:var(--primary-dark);border:1px solid #dbeafe;border-radius:999px;padding:4px 12px;font-size:12.5px;margin:0 6px 6px 0}
+  .chip .x{cursor:pointer;color:#93a5cf}
+
+  /* 进度 */
+  .stages{display:flex;margin:26px 0 8px}
+  .stage{flex:1;text-align:center;position:relative;font-size:13px;color:var(--muted)}
+  .stage .dot{width:14px;height:14px;border-radius:50%;background:#e5e7eb;margin:0 auto 8px;
+    border:3px solid #fff;box-shadow:0 0 0 2px #e5e7eb}
+  .stage.done .dot{background:var(--green);box-shadow:0 0 0 2px var(--green)}
+  .stage.now .dot{background:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+  .stage.done,.stage.now{color:var(--text);font-weight:600}
+  .pbar{height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin:10px 0}
+  .pbar i{display:block;height:100%;background:var(--primary);border-radius:6px;transition:width .4s}
+  .progress-note{background:var(--blue-bg);border:1px solid #dbeafe;border-radius:10px;
+    padding:10px 14px;font-size:13px;margin-top:14px}
+
+  /* 报告 */
+  .report-nav{display:flex;gap:8px;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+  .report-nav a{font-size:13px;color:var(--muted);text-decoration:none;padding:6px 12px;
+    border-radius:8px;background:var(--card);border:1px solid var(--line)}
+  .report-nav a:hover{color:var(--primary);border-color:#c7d2fe}
+  .gap-num,.topic-num{color:#fff;font-size:12px;font-weight:700;border-radius:7px;padding:3px 9px;display:inline-block;margin-bottom:8px}
+  .gap-num{background:var(--primary)}
+  .topic-num{background:#7c3aed}
+  h3.t{font-size:16.5px;margin-bottom:10px}
+  .kv{margin-bottom:10px;font-size:14px}
+  .kv b{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:2px}
+  .cite-toggle{font-size:13px;color:var(--primary);cursor:pointer;user-select:none;margin-top:6px}
+  .cite-box{display:none;margin-top:10px;border-left:3px solid #c7d2fe;padding:10px 14px;
+    background:#fbfcff;border-radius:0 8px 8px 0}
+  .cite-box.open{display:block}
+  .cite-item{margin-bottom:12px;font-size:13.5px}
+  .cite-item .ref{font-weight:600}
+  .cite-item .loc{color:var(--muted);font-size:12.5px;margin:2px 0}
+  .cite-item blockquote{background:var(--bg);border-left:3px solid #d1d5db;padding:8px 12px;
+    border-radius:6px;font-size:13px;color:#4b5563;margin-top:4px}
+  .link-gap{color:var(--primary);text-decoration:none;font-size:13px}
+  .info-grid{display:flex;gap:24px;flex-wrap:wrap;font-size:13.5px}
+  .info-grid .it b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .kw{display:inline-block;background:var(--bg);border:1px solid var(--line);
+    border-radius:999px;padding:2px 10px;font-size:12.5px;margin-right:6px}
+  .fail-list{font-size:13px;color:var(--red);background:var(--red-bg);border-radius:8px;padding:8px 12px;margin-top:8px}
+  .empty-state{text-align:center;padding:30px 20px;background:var(--blue-bg);border:1px solid #dbeafe;border-radius:12px;margin-bottom:16px}
+  .empty-state h3{font-size:16px;margin-bottom:8px}
+  .empty-state p{font-size:13.5px;color:var(--muted)}
+  .tip{position:relative;cursor:help;border-bottom:1px dashed #9ca3af}
+  .tip:hover::after{content:attr(data-tip);position:absolute;bottom:130%;left:0;width:260px;
+    background:#1f2937;color:#fff;font-size:12px;line-height:1.5;border-radius:8px;padding:8px 12px;z-index:20}
+  .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;
+    padding:10px 18px;border-radius:9px;font-size:13.5px;z-index:50;display:none;max-width:80%}
+  .foot{margin-top:26px;text-align:center;font-size:12.5px;color:var(--muted)}
+  .plan-note{font-size:12.5px;color:var(--muted);text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="banner">GapSeeker 原型 v0.2 · 依据 04-PRD v0.4 · 数据均为示例 · 选文件仅显示清单、不解析正文</div>
+
+<div class="topbar">
+  <div class="logo"><span class="mark">GS</span> GapSeeker <span class="small muted" style="font-weight:400">（交互原型）</span></div>
+  <div class="user">本机 · 单用户 · 免登录</div>
+</div>
+
+<main>
+
+<!-- ============ 工作台 ============ -->
+<section id="page-workbench" class="page active">
+  <div class="guide">
+    <b>三步上手：</b>
+    <div class="steps">
+      <span class="step">① 上传文献 PDF（30–100 篇）</span>
+      <span class="step">② 填写研究领域</span>
+      <span class="step">③ 等待报告（可关页）</span>
+    </div>
+  </div>
+
+  <div class="recent" id="recentBox" style="display:none">
+    <div>
+      <div class="r-name" id="recentName">—</div>
+      <div class="r-meta" id="recentMeta">—</div>
+    </div>
+    <button class="btn small" id="recentBtn" onclick="openRecent()">继续查看 →</button>
+  </div>
+  <div class="card" id="recentEmpty" style="text-align:center;color:var(--muted);font-size:13.5px">
+    还没有任务。点下方「新建分析任务」，或先看演示场景体验完整流程。
+  </div>
+
+  <div class="demo-panel">
+    <b>演示场景（原型专用，非产品功能）</b>
+    <div class="row">
+      <button class="btn small" onclick="demoFull()">① 模拟完整流程（34 篇示例清单）</button>
+      <button class="btn small" onclick="demoPartial()">② 演示：部分成功（含失败文件清单）</button>
+      <button class="btn small" onclick="demoEmpty()">③ 演示：0 缺口空状态</button>
+    </div>
+  </div>
+
+  <div class="page-head">
+    <h2>我的工作台</h2>
+    <button class="btn primary" onclick="go('new')">＋ 新建分析任务</button>
+  </div>
+  <p class="hintline">💡 本原型按 04-PRD v0.4 制作：单用户免登录、无历史任务列表（仅「最近任务」入口，关闭页面重开后仍可找回）、不做导出与追问。</p>
+</section>
+
+<!-- ============ 新建任务 ============ -->
+<section id="page-new" class="page">
+  <div class="page-head">
+    <h2>新建分析任务</h2>
+    <a class="back" onclick="go('workbench')">← 返回工作台</a>
+  </div>
+
+  <div class="stepper">
+    <div class="step-ind on" id="st1"><span class="num">1</span>上传文献<span class="line"></span></div>
+    <div class="step-ind" id="st2"><span class="num">2</span>填写领域<span class="line"></span></div>
+    <div class="step-ind" id="st3"><span class="num">3</span>确认提交</div>
+  </div>
+
+  <div class="card">
+    <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+      <div class="icon">📄</div>
+      <div><b>点击选择文献 PDF</b>（或拖拽到此处）</div>
+      <div class="small muted">一次 30–100 篇 · 仅显示清单不解析正文 · 扫描版将自动 OCR · 单文件 ≤100MB · 总大小 ≤2GB · 单篇 ≤500 页</div>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pdf,application/pdf" style="display:none" onchange="addUserFiles(this.files)">
+    <div class="filelist" id="fileList"></div>
+    <div class="counter" id="fileCounter">尚未添加文献</div>
+  </div>
+
+  <div class="card">
+    <label class="f">研究领域 <span class="tip" data-tip="工具以此限定缺口分析与选题建议的范围。示例：语义通信、通信感知一体化">ⓘ</span></label>
+    <input class="txt" id="domain" placeholder="如：语义通信（必填，≤50 字）" oninput="clearErr()">
+    <div class="err" id="domainErr"></div>
+    <label class="f">关键词（可选）</label>
+    <div id="kwBox">
+      <span class="chip">语义保真度 <span class="x" onclick="this.parentNode.remove()">✕</span></span>
+      <span class="chip">边缘智能 <span class="x" onclick="this.parentNode.remove()">✕</span></span>
+      <span class="chip">LLM <span class="x" onclick="this.parentNode.remove()">✕</span></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <button class="btn primary" style="width:100%;justify-content:center" onclick="submitTask()">提交分析任务</button>
+    <p class="hintline">提交后回到进度页；可放心关闭页面，重新打开后经「最近任务」找回（04-PRD AC-F8）。</p>
+  </div>
+</section>
+
+<!-- ============ 进度 ============ -->
+<section id="page-progress" class="page">
+  <div class="page-head">
+    <h2 id="progTitle">任务进度</h2>
+    <a class="back" onclick="go('workbench')">← 返回工作台</a>
+  </div>
+
+  <div class="card">
+    <div class="stages">
+      <div class="stage done" id="sg1"><div class="dot"></div>上传</div>
+      <div class="stage done" id="sg2"><div class="dot"></div>解析<span class="small muted">（含 OCR）</span></div>
+      <div class="stage now" id="sg3"><div class="dot"></div>分析</div>
+      <div class="stage" id="sg4"><div class="dot"></div>完成</div>
+    </div>
+    <div class="pbar"><i id="pFill" style="width:45%"></i></div>
+    <div class="small" id="progMeta">正在分析：摘要级预筛完成 34/34 篇 · 重点文献全文深析中（两段式管线）</div>
+    <div class="small muted" id="progEta">预计剩余时间：约 3 分钟（仅估算）</div>
+
+    <div class="progress-note">💡 可以放心关闭页面，分析在后台继续。重开后经工作台「最近任务」回到本任务。</div>
+
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn small" id="viewReportBtn" style="display:none" onclick="openReport('full')">查看报告 →</button>
+    </div>
+  </div>
+  <p class="hintline">💡 性能口径（04-PRD AC-N1）：100 篇文本层 ≤5 分钟、含 20% 扫描版 ≤10 分钟；本原型为演示动画，不代表真实时长。</p>
+</section>
+
+<!-- ============ 报告 ============ -->
+<section id="page-report" class="page">
+  <div class="page-head">
+    <h2 id="reportTitle">分析报告</h2>
+    <a class="back" onclick="go('workbench')">← 返回工作台</a>
+  </div>
+
+  <div class="report-nav">
+    <a href="#sec-info">任务信息</a>
+    <a href="#sec-gaps">研究缺口</a>
+    <a href="#sec-topics">选题建议</a>
+  </div>
+
+  <!-- 空状态 -->
+  <div class="empty-state" id="sec-empty" style="display:none">
+    <h3>未发现可靠缺口</h3>
+    <p>这批文献中没有找到通过引证回查的可靠研究缺口。<br>建议：调整研究领域/关键词，或补充更聚焦该方向的文献后重试。</p>
+    <p class="small muted" style="margin-top:6px">（原型演示：0 缺口空状态，04-PRD AC-F9）</p>
+  </div>
+
+  <!-- 任务信息 -->
+  <div class="card" id="sec-info">
+    <h3 class="t" style="font-size:15px" id="taskName">通信感知一体化（ISAC）研究缺口分析</h3>
+    <div class="info-grid" id="infoGrid">
+      <div class="it"><b>研究领域</b>通信感知一体化</div>
+      <div class="it"><b>关键词</b><span class="kw">ISAC</span><span class="kw">波形设计</span><span class="kw">通感融合</span></div>
+      <div class="it"><b>文献</b>34 篇（33 篇直接解析 + 1 篇 OCR 识别）</div>
+      <div class="it"><b>耗时</b>8 分 12 秒</div>
+      <div class="it"><b>预算用量</b>调用 5 次 · 8,478 tokens</div>
+    </div>
+    <div class="fail-list" id="failBox" style="display:none">
+      ⚠ 失败文件清单（3 个，不影响其余文件）：blank_scan.pdf（OCR 未识别到文字）、corrupted.pdf（PDF 文件损坏或无法打开）、encrypted.pdf（PDF 有打开密码，无法解析）
+    </div>
+  </div>
+
+  <!-- 缺口 -->
+  <div class="page-head" id="sec-gaps" style="margin-top:8px"><h2>研究缺口（具体研究问题级）</h2><span class="badge done" id="gapCount">3 条</span></div>
+
+  <div class="card gap-card" id="gap-1">
+    <span class="gap-num">缺口 G1</span>
+    <h3 class="t">高速移动场景下，语义通信的信道-语义联合失真补偿尚无系统方案</h3>
+    <div class="kv"><b>现状说明</b>现有语义通信研究普遍假设准静态或低速信道（文献 [7][12][18]）；高速移动引入的多普勒频移与快衰落，多被当作「鲁棒性余量」处理，而非与语义编解码联合设计。</div>
+    <div class="kv"><b>空白点说明</b>尚未见将信道老化特征嵌入语义编解码过程、并对语义失真做针对性补偿的系统性工作。</div>
+    <div class="cite-toggle" onclick="toggleCite('c1',this)">▸ 展开引证（3 篇）</div>
+    <div class="cite-box" id="c1">
+      <div class="cite-item">
+        <div class="ref">[12] Semantic Communication Meets Edge Intelligence (IEEE JSAC, 2024)</div>
+        <div class="loc">📍 第 3.2 节 · 第 2 段 · 已逐字回查通过</div>
+        <blockquote>…existing works on semantic communication assume quasi-static channel conditions, which rarely hold in high-mobility scenarios…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[7] Deep Learning-Enabled Joint Source-Channel Coding (IEEE TCOM, 2023)</div>
+        <div class="loc">📍 第 5.1 节 · 实验设置段 · 已逐字回查通过</div>
+        <blockquote>…all experiments are conducted under slow-fading channels with mobility below 5 km/h…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[18] A Survey on Semantic Communications (IEEE COMST, 2024)</div>
+        <div class="loc">📍 第 6 节 · 未来方向段 · 已逐字回查通过</div>
+        <blockquote>…how to compensate semantic distortion under fast fading remains an open problem…</blockquote>
+      </div>
+    </div>
+  </div>
+
+  <div class="card gap-card" id="gap-2">
+    <span class="gap-num">缺口 G2</span>
+    <h3 class="t">多模态语义特征缺乏统一的「语义度量」，导致优化目标不可比</h3>
+    <div class="kv"><b>现状说明</b>文本、图像、语音在语义通信中分别建模，各自采用不同的保真度指标（文献 [3][9][21]）。</div>
+    <div class="kv"><b>空白点说明</b>缺少跨模态统一的语义保真度度量框架，多模态语义通信系统的优化目标与对比基准不可统一。</div>
+    <div class="cite-toggle" onclick="toggleCite('c2',this)">▸ 展开引证（3 篇）</div>
+    <div class="cite-box" id="c2">
+      <div class="cite-item">
+        <div class="ref">[21] Multimodal Semantic Communication: A Survey (IEEE WCM, 2025)</div>
+        <div class="loc">📍 第 2.4 节 · 第 1 段 · 已逐字回查通过</div>
+        <blockquote>…no unified metric exists for cross-modal semantic fidelity; BLEU, PSNR and SSIM are applied ad hoc to different modalities…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[3] Text Semantic Communication (IEEE TWC, 2022)</div>
+        <div class="loc">📍 第 4 节 · 评估指标段 · 已逐字回查通过</div>
+        <blockquote>…the evaluation relies on sentence-level BLEU, which is modality-specific…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[9] Image Transmission via SemCom (IEEE TIP, 2023)</div>
+        <div class="loc">📍 第 5.2 节 · 第 3 段 · 已逐字回查通过</div>
+        <blockquote>…PSNR-based metrics cannot capture semantic-level fidelity for images…</blockquote>
+      </div>
+    </div>
+  </div>
+
+  <div class="card gap-card" id="gap-3">
+    <span class="gap-num">缺口 G3</span>
+    <h3 class="t">LLM 赋能的语义通信原型系统缺乏能耗基准与轻量化评估</h3>
+    <div class="kv"><b>现状说明</b>现有原型系统侧重性能指标（BLEU/PSNR），能耗与端侧可行性评估缺位（文献 [5][16][29]）。</div>
+    <div class="kv"><b>空白点说明</b>缺少统一的「能耗-性能」联合基准，量化/蒸馏等轻量化方案之间缺乏可比数据。</div>
+    <div class="cite-toggle" onclick="toggleCite('c3',this)">▸ 展开引证（2 篇）</div>
+    <div class="cite-box" id="c3">
+      <div class="cite-item">
+        <div class="ref">[29] LLM-Powered Semantic Communication Prototype (arXiv:2405.xxxxx, 2025)</div>
+        <div class="loc">📍 第 6.3 节 · 讨论段 · 已逐字回查通过（OCR 来源）</div>
+        <blockquote>…our prototype reports BLEU gains, yet energy consumption on edge devices has not been benchmarked…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[16] Edge-Device Deployment of Semantic Models (IEEE IoT-J, 2024)</div>
+        <div class="loc">📍 第 7.1 节 · 第 2 段 · 已逐字回查通过</div>
+        <blockquote>…compression techniques are compared by accuracy only; a unified energy-performance benchmark is missing…</blockquote>
+      </div>
+    </div>
+  </div>
+
+  <!-- 选题 -->
+  <div class="page-head" id="sec-topics" style="margin-top:8px"><h2>选题建议</h2><span class="badge done" id="topicCount">3 条</span></div>
+
+  <div class="card topic-card">
+    <span class="topic-num">选题 T1</span>
+    <h3 class="t">高速移动场景下语义通信的信道-语义联合鲁棒设计</h3>
+    <div class="kv"><b>研究问题表述</b>面向高铁/车联网等高速移动场景，如何联合设计信道估计与语义编解码，使语义失真在多普勒频移与快衰落下保持有界？</div>
+    <div class="kv"><b>研究方法与可行性</b>基于深度展开网络将信道估计嵌入语义编解码器；仿真采用 DeepMIMO 高速场景配置，辅以公开实测信道数据（[7] 提供数据集入口）；单卡 GPU 即可训练。</div>
+    <div class="kv"><b>创新点及支撑文献</b>首次提出「多普勒感知的语义失真补偿模块」；支撑：[7][12][26]。</div>
+    <div class="cite-toggle" onclick="toggleCite('t1',this)">▸ 展开引证（3 篇）</div>
+    <div class="cite-box" id="t1">
+      <div class="cite-item">
+        <div class="ref">[12] Semantic Communication Meets Edge Intelligence (IEEE JSAC, 2024)</div>
+        <div class="loc">📍 第 4.1 节 · 第 1 段 · 已逐字回查通过</div>
+        <blockquote>…channel estimation is treated as a separate module, limiting joint optimization…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[26] Deep Unfolding for Wireless (IEEE TSP, 2023)</div>
+        <div class="loc">📍 第 3 节 · 方法论段 · 已逐字回查通过</div>
+        <blockquote>…deep unfolding achieves comparable performance with fewer parameters in channel estimation…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[7] Deep Learning-Enabled Joint Source-Channel Coding (IEEE TCOM, 2023)</div>
+        <div class="loc">📍 第 5.1 节 · 数据集段 · 已逐字回查通过</div>
+        <blockquote>…the released dataset covers static and low-speed scenarios only…</blockquote>
+      </div>
+    </div>
+    <div style="margin-top:8px"><a class="link-gap" href="#gap-1">↩ 对应缺口 G1</a></div>
+  </div>
+
+  <div class="card topic-card">
+    <span class="topic-num">选题 T2</span>
+    <h3 class="t">基于信息瓶颈理论的多模态语义统一表示</h3>
+    <div class="kv"><b>研究问题表述</b>能否以信息瓶颈（IB）视角定义跨模态统一的语义保真度度量，并据此训练共享语义空间？</div>
+    <div class="kv"><b>研究方法与可行性</b>以 IB 目标约束多模态编码器的互信息；采用公开多模态数据集（图像-文本对）；所需多模态预训练模型均可开源获取。</div>
+    <div class="kv"><b>创新点及支撑文献</b>统一度量使不同模态的语义通信系统可直接比较；支撑：[3][9][21]。</div>
+    <div class="cite-toggle" onclick="toggleCite('t2',this)">▸ 展开引证（3 篇）</div>
+    <div class="cite-box" id="t2">
+      <div class="cite-item">
+        <div class="ref">[21] Multimodal Semantic Communication: A Survey (IEEE WCM, 2025)</div>
+        <div class="loc">📍 第 2.4 节 · 第 1 段 · 已逐字回查通过</div>
+        <blockquote>…no unified metric exists for cross-modal semantic fidelity…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[9] Image Transmission via SemCom (IEEE TIP, 2023)</div>
+        <div class="loc">📍 第 6 节 · 开放问题段 · 已逐字回查通过</div>
+        <blockquote>…an information-theoretic treatment of semantic fidelity is still lacking…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[3] Text Semantic Communication (IEEE TWC, 2022)</div>
+        <div class="loc">📍 第 2 节 · 相关工作总结段 · 已逐字回查通过</div>
+        <blockquote>…mutual information serves as a natural candidate for semantic-level compression…</blockquote>
+      </div>
+    </div>
+    <div style="margin-top:8px"><a class="link-gap" href="#gap-2">↩ 对应缺口 G2</a></div>
+  </div>
+
+  <div class="card topic-card">
+    <span class="topic-num">选题 T3</span>
+    <h3 class="t">LLM 赋能的语义通信端到端能耗基准与轻量化</h3>
+    <div class="kv"><b>研究问题表述</b>在典型边缘设备上，量化/蒸馏后的 LLM 语义通信系统如何权衡能耗与语义保真度？</div>
+    <div class="kv"><b>研究方法与可行性</b>构建开源基准：3 款端侧设备 × 3 种压缩策略 × 2 类任务；能耗测量采用标准功耗仪协议，保证可复现。</div>
+    <div class="kv"><b>创新点及支撑文献</b>首个「能耗-性能」联合基准，为轻量化选型提供可比较数据；支撑：[5][16][29]。</div>
+    <div class="cite-toggle" onclick="toggleCite('t3',this)">▸ 展开引证（3 篇）</div>
+    <div class="cite-box" id="t3">
+      <div class="cite-item">
+        <div class="ref">[29] LLM-Powered Semantic Communication Prototype (arXiv:2405.xxxxx, 2025)</div>
+        <div class="loc">📍 第 6.3 节 · 讨论段 · 已逐字回查通过（OCR 来源）</div>
+        <blockquote>…energy consumption on edge devices has not been benchmarked…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[16] Edge-Device Deployment of Semantic Models (IEEE IoT-J, 2024)</div>
+        <div class="loc">📍 第 7.1 节 · 第 2 段 · 已逐字回查通过</div>
+        <blockquote>…a unified energy-performance benchmark is missing…</blockquote>
+      </div>
+      <div class="cite-item">
+        <div class="ref">[5] Quantized Transformers on Edge (NeurIPS, 2023)</div>
+        <div class="loc">📍 第 4.2 节 · 第 1 段 · 已逐字回查通过</div>
+        <blockquote>…4-bit quantization reduces latency but its energy impact varies across hardware…</blockquote>
+      </div>
+    </div>
+    <div style="margin-top:8px"><a class="link-gap" href="#gap-3">↩ 对应缺口 G3</a></div>
+  </div>
+
+  <div class="plan-note">报告导出（Markdown/PDF）与报告后追问为后续版本（P1 需求池），本次不做 —— 04-PRD 第 3 节</div>
+  <p class="foot">原型 v0.2 · 依据 04-PRD v0.4 与 02-产品形态说明书 v0.3 · 数据为示例 · 无死链接、无无效按钮</p>
+</section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEMO_FILES=[
+  {name:'semantic_comm_edge_intelligence_2024.pdf',size:'2.4 MB',st:'ok'},
+  {name:'deep_joint_source_channel_coding_2023.pdf',size:'1.8 MB',st:'ok'},
+  {name:'multimodal_semantic_survey_2025.pdf',size:'3.1 MB',st:'ok'},
+  {name:'llm_semcom_prototype_2025.pdf',size:'1.2 MB',st:'ok'},
+  {name:'hsr_channel_measurement_2019.pdf',size:'4.6 MB',st:'ocr'},
+  {name:'isac_waveform_design_2024.pdf',size:'2.0 MB',st:'ok'},
+  {name:'cell_free_isac_2023.pdf',size:'1.5 MB',st:'ok'},
+  {name:'deep_unfolding_wireless_2023.pdf',size:'1.9 MB',st:'ok'},
+  {name:'…（其余 26 篇已就绪）',size:'',st:'more'}
+];
+let userFiles=[]; let demoLoaded=false; let recent=null; let progressTimer=null;
+
+function go(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  if(page==='progress') startProgress();
+  window.scrollTo(0,0);
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.display='block';
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2600);
+}
+
+/* ---------- 文件清单 ---------- */
+function renderFiles(){
+  const box=document.getElementById('fileList'); box.innerHTML='';
+  const rows=[];
+  userFiles.forEach(f=>{
+    const name=f.name||'未命名文件.pdf';
+    const kb=Math.max(1,Math.round(f.size/1024));
+    let st='ok', badge='<span class="badge done">可解析</span>';
+    if(!/\.pdf$/i.test(name)){ st='reject'; badge='<span class="badge failed">非 PDF · 已拒绝</span>'; }
+    else if(f.size>100*1024*1024){ st='reject'; badge='<span class="badge failed">超过 100MB · 已拒绝</span>'; }
+    else if(/scan/i.test(name)){ st='ocr'; badge='<span class="badge ocr">扫描版 · 将自动 OCR</span>'; }
+    rows.push({name,size:kb<1024?(kb+' KB'):((kb/1024).toFixed(1)+' MB'),st,badge});
+  });
+  DEMO_FILES.forEach(d=>{
+    if(d.st==='more'){ rows.push({name:d.name,size:'',st:'more',badge:''}); return; }
+    rows.push({name:d.name,size:d.size,st:d.st,badge:d.st==='ocr'?'<span class="badge ocr">扫描版 · 将自动 OCR</span>':'<span class="badge done">可解析</span>'});
+  });
+  rows.forEach((r,i)=>{
+    const row=document.createElement('div'); row.className='file-row';
+    row.innerHTML='<span class="fn">'+r.name+'</span><span class="meta">'+(r.size||'')+' '+(r.badge||'')+'</span>'+
+      (r.st!=='more'?' <span class="x" onclick="removeRow('+i+')">✕</span>':'');
+    box.appendChild(row);
+  });
+  const total=rows.filter(r=>r.st!=='more').length;
+  const real=userFiles.length+(demoLoaded?33:0);
+  const c=document.getElementById('fileCounter');
+  if(real>100){ c.className='counter'; c.textContent='⚠ 已选择 '+real+' 篇，超过单次上限 100 篇——提交时将被拦截（04-PRD AC-F2）'; }
+  else if(real>0 && real<30){ c.className='counter warn'; c.textContent='已添加 '+real+' 篇（建议 30–100 篇）。当前仅 '+real+' 篇，仍可提交（04-PRD AC-F2：29 篇警告可提交）'; }
+  else if(real>0){ c.className='counter'; c.textContent='已添加 '+real+' 篇 · 单次上限 100 篇 · 单文件 ≤100MB · 总大小 ≤2GB · 单篇 ≤500 页'; }
+  else c.className='counter', c.textContent='尚未添加文献';
+  return {real,total};
+}
+function addUserFiles(files){
+  for(const f of files){ userFiles.push(f); }
+  renderFiles(); toast('已加入 '+files.length+' 个自备文件（仅显示清单，不解析正文）');
+}
+function removeRow(i){
+  // rows 顺序= userFiles 在前、demo 在后；仅支持移除 userFiles
+  if(i<userFiles.length){ userFiles.splice(i,1); renderFiles(); }
+  else if(demoLoaded){ demoLoaded=false; DEMO_FILES.splice(5,DEMO_FILES.length-6); renderFiles(); toast('已移除演示清单'); }
+}
+
+/* ---------- 领域校验 ---------- */
+function clearErr(){ document.getElementById('domainErr').style.display='none'; }
+function validateDomain(){
+  const v=document.getElementById('domain').value.trim();
+  const err=document.getElementById('domainErr');
+  if(!v){ err.textContent='请填写研究领域/关键词（必填）'; err.style.display='block'; return false; }
+  if(v.length>50){ err.textContent='研究领域最多 50 字，当前 '+v.length+' 字'; err.style.display='block'; return false; }
+  if(/(.)\1{6,}/.test(v) || /^(qwerty|asdf|zxcv|abc|123)\w*$/i.test(v)){ err.textContent='疑似乱码或连续重复字符，请填写有效的研究领域'; err.style.display='block'; return false; }
+  return true;
+}
+
+/* ---------- 提交与进度 ---------- */
+function submitTask(){
+  const r=renderFiles();
+  if(r.real>100){ toast('已超过 100 篇上限，请移除部分文件'); return; }
+  if(!validateDomain()){ toast('请先修正研究领域'); return; }
+  const domain=document.getElementById('domain').value.trim();
+  recent={name:domain+'（新任务）',meta:'34 篇 · 刚刚提交',status:'running',files:r.real};
+  localStorage.setItem('gapseeker_recent',JSON.stringify(recent));
+  toast('✅ 已提交（演示）：任务进入后台分析，可放心关闭页面');
+  go('progress');
+}
+function startProgress(){
+  if(progressTimer) clearInterval(progressTimer);
+  let p=45; const t0=Date.now();
+  const fill=document.getElementById('pFill');
+  progressTimer=setInterval(()=>{
+    if(p>=100){ clearInterval(progressTimer);
+      document.getElementById('sg3').className='stage done';
+      document.getElementById('sg4').className='stage done';
+      document.getElementById('progMeta').textContent='分析完成 · 报告已生成';
+      document.getElementById('progEta').textContent='耗时 8 分 12 秒（演示动画）';
+      document.getElementById('viewReportBtn').style.display='';
+      if(recent){ recent.status='done'; localStorage.setItem('gapseeker_recent',JSON.stringify(recent)); }
+      renderRecent();
+      return;
+    }
+    p=Math.min(100,p+ (p<70?7:4));
+    fill.style.width=p+'%';
+    const left=Math.max(0,Math.round((100-p)*2.2));
+    document.getElementById('progEta').textContent='预计剩余时间：约 '+Math.ceil(left/60)+' 分 '+left%60+' 秒（仅估算）';
+    if(p<70) document.getElementById('progMeta').textContent='正在解析 PDF 正文 '+Math.min(34,Math.round(34*p/70))+'/34 篇（扫描版经 OCR）…';
+    else document.getElementById('progMeta').textContent='正在分析：摘要级预筛完成 34/34 篇 · 重点文献全文深析中（两段式管线）';
+  },600);
+}
+
+/* ---------- 演示场景 ---------- */
+function demoFull(){
+  if(!demoLoaded){ demoLoaded=true; }
+  userFiles=[];
+  const d=document.getElementById('domain');
+  d.value='通信感知一体化';
+  clearErr();
+  renderFiles();
+  toast('已载入 34 篇演示清单，请点「提交分析任务」体验完整流程');
+  go('new');
+}
+function demoPartial(){
+  recent={name:'语义通信与模型轻量化（演示·部分成功）',meta:'34 篇 · 已完成（3 篇解析失败）',status:'done',mode:'partial'};
+  localStorage.setItem('gapseeker_recent',JSON.stringify(recent));
+  renderRecent();
+  openReport('partial');
+}
+function demoEmpty(){
+  recent={name:'量子引力中的可解释机器学习（演示·空状态）',meta:'30 篇 · 已完成（0 缺口）',status:'done',mode:'empty'};
+  localStorage.setItem('gapseeker_recent',JSON.stringify(recent));
+  renderRecent();
+  openReport('empty');
+}
+
+/* ---------- 最近任务 ---------- */
+function renderRecent(){
+  const box=document.getElementById('recentBox'), empty=document.getElementById('recentEmpty');
+  if(recent){ box.style.display='flex'; empty.style.display='none';
+    document.getElementById('recentName').textContent=recent.name;
+    document.getElementById('recentMeta').textContent=recent.meta+(recent.status==='running'?' · 分析中':'');
+  } else { box.style.display='none'; empty.style.display='block'; }
+}
+function openRecent(){
+  if(!recent) return;
+  if(recent.status==='running') go('progress');
+  else openReport(recent.mode||'full');
+}
+
+/* ---------- 报告 ---------- */
+function openReport(mode){
+  go('report');
+  const empty=document.getElementById('sec-empty');
+  const gaps=document.querySelectorAll('.gap-card');
+  const topics=document.querySelectorAll('.topic-card');
+  const fail=document.getElementById('failBox');
+  const gc=document.getElementById('gapCount'), tc=document.getElementById('topicCount');
+  const title=document.getElementById('reportTitle'), tn=document.getElementById('taskName');
+  const grid=document.getElementById('infoGrid');
+  if(mode==='empty'){
+    empty.style.display='block'; gaps.forEach(g=>g.style.display='none'); topics.forEach(t=>t.style.display='none');
+    fail.style.display='none'; gc.style.display='none'; tc.style.display='none';
+    title.textContent='分析报告 · 空状态演示';
+    tn.textContent='量子引力中的可解释机器学习';
+    grid.innerHTML='<div class="it"><b>研究领域</b>量子引力 × 可解释机器学习</div><div class="it"><b>文献</b>30 篇（30 篇直接解析）</div><div class="it"><b>耗时</b>2 分 05 秒</div><div class="it"><b>预算用量</b>调用 4 次 · 5,210 tokens</div>';
+  } else {
+    empty.style.display='none'; gaps.forEach(g=>g.style.display='block'); topics.forEach(t=>t.style.display='block');
+    gc.style.display=''; tc.style.display='';
+    title.textContent='分析报告';
+    tn.textContent= mode==='partial' ? '语义通信与模型轻量化（部分成功）' : '通信感知一体化（ISAC）研究缺口分析';
+    fail.style.display= mode==='partial' ? 'block' : 'none';
+  }
+  document.querySelectorAll('.cite-box').forEach(b=>b.classList.remove('open'));
+}
+function toggleCite(id, el){
+  const box=document.getElementById(id);
+  const open=box.classList.toggle('open');
+  el.textContent=(open?'▾ 收起引证（':'▸ 展开引证（')+el.textContent.match(/（(\d+) 篇）/)[1]+' 篇）';
+}
+
+/* ---------- 启动 ---------- */
+(function init(){
+  const saved=localStorage.getItem('gapseeker_recent');
+  if(saved){ try{ recent=JSON.parse(saved); }catch(e){ recent=null; } }
+  renderRecent();
+})();
+</script>
+</body>
+</html>
